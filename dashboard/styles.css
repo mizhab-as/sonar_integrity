@@ -1,0 +1,137 @@
+:root {
+  --bg: #0f1413;
+  --card: #17211f;
+  --accent: #21a17a;
+  --accent-soft: #2f6f5d;
+  --warn: #dd534f;
+  --text: #f3f5f4;
+  --muted: #9db2aa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 20% -10%, #1f3a34 0%, transparent 65%),
+    radial-gradient(900px 500px at 100% 0%, #123a2f 0%, transparent 60%),
+    var(--bg);
+  min-height: 100vh;
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+  letter-spacing: 0.02em;
+}
+
+.subtitle {
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.toolbar {
+  margin-top: 20px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(120deg, var(--accent) 0%, #277f66 100%);
+}
+
+button.secondary {
+  background: #2f3f3b;
+}
+
+.grid {
+  margin-top: 20px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.card {
+  background: linear-gradient(145deg, #1b2724, var(--card));
+  border: 1px solid #24423a;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 6px;
+}
+
+.value {
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.logs {
+  margin-top: 16px;
+  background: #0b1211;
+  border: 1px solid #20332e;
+  border-radius: 14px;
+  padding: 12px;
+  height: 320px;
+  overflow: auto;
+  font-family: "SF Mono", "Menlo", monospace;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.log-line {
+  margin: 0 0 6px;
+  color: #d6e4df;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 0.9rem;
+  background: #22312d;
+  color: #d8ebe4;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 99px;
+  background: var(--accent);
+}
+
+.dot.alert {
+  background: var(--warn);
+}
+
+@media (max-width: 700px) {
+  main {
+    padding: 14px;
+  }
+
+  .logs {
+    height: 260px;
+  }
+}

@@ -1,0 +1,209 @@
+% SONAR-Integrity v2 | Quick Reference Card
+% 1-Page Hardware + Firmware Cheat Sheet
+
+---
+
+## PIN ASSIGNMENTS (ESP32-S3)
+
+| I/O | PIN | Device | Config |
+|-----|-----|--------|--------|
+| **Audio** | 14 | INMP441 SCK | I2S @ 44.1 kHz |
+| | 15 | INMP441 WS | |
+| | 32 | INMP441 SD | |
+| **Temp/Humidity** | 21 (SDA) | BME280 | I2C @ 0x76 |
+| | 22 (SCL) | BME280 | |
+| **Gas (VOC)** | 34 (ADC) | MQ135 | 12-bit, 1–4095 |
+| **Lock** | 13 | SG90 servo | PWM 50 Hz |
+| **Status** | 4 | 8× WS2812B LED | Serial RGB |
+| **Comms** | 16 (RX) | 4G LTE module | UART 115200 |
+| | 17 (TX) | 4G LTE module | |
+
+---
+
+## ⚠️ CRITICAL: MQ135 VOLTAGE DIVIDER
+
+**DO NOT CONNECT MQ135 AOUT DIRECTLY TO GPIO 34!**
+
+```
+MQ135 AOUT (0–5V)
+    │
+    ├─ [10kΩ resistor] ─┬─ [20kΩ resistor] → GND
+                        │
+                        └─→ GPIO 34 (measure voltage here)
+
+Output voltage = 5V × (20k / (10k + 20k)) = 3.33V ✓ Safe
+```
+
+**Expected Reading (Multimeter at GPIO 34):**
+- Clean air: **1.1–1.5V** (1100–1500 ADC counts)
+- Air freshener: **0.2–0.5V** (triggers alert)
+- No sensor: **3.3V** (4095 counts, error state)
+
+---
+
+## CONFIG PARAMETERS (Firmware)
+
+```cpp
+#define MODEL_CONF 0.85f       // CNN threshold (0.70–0.95)
+#define VOC_DROP_PCT 40.0f     // VOC alert % drop (25–60)
+#define SMS_COOLDOWN 60000UL   // ms between SMS (30k–180k)
+#define NUM_LEDS 8             // Individual WS2812B count
+#define MEL_BINS 40            // Mel filterbank channels
+```
+
+### Tuning Quick Tips:
+- **MOD_CONF too high (0.95)?** → Misses threats, increase responsiveness
+- **MODEL_CONF too low (0.70)?** → False alarms, increase robustness
+- **VOC_DROP_PCT too high (60)?** → Needs big gas cloud to trigger
+- **VOC_DROP_PCT too low (25)?** → False alerts on temperature/humidity drift
+
+---
+
+## SERIAL MONITOR EXPECTED OUTPUT
+
+Open at **115200 baud**, expect every 200ms:
+
+```
+[AI] NORMAL N:0.91 P:0.05 S:0.04
+[GAS] raw=1340.0 drop=0.7%
+
+{
+  "cls":"NOMAL",
+  "conf":0.91,
+  "gas":false,
+  "locked":false,
+  "t":24.5,
+  "h":45.3
+}
+```
+
+### On Threat (SOS knock 3× rapidly):
+```
+[AI] SOS_KNOCK N:0.02 P:0.08 S:0.90
+SMS: SONAR-v2 [SOS_DETECTED] Asset-Box-01
+[LED 4 turns white] [Servo rotates to 90°]
+```
+
+---
+
+## FIRMWARE COMPILATION CHECKLIST
+
+- [ ] Arduino IDE 2.x installed
+- [ ] Board: "ESP32-S3-DevKit-C-1"
+- [ ] Libraries installed:
+  - `EloquentTinyML` (Arduino Library Manager)
+  - `arduinoFFT`
+  - `Adafruit BME280`
+  - `Adafruit NeoPixel`
+  - `ESP32Servo`
+- [ ] Sketch folder contains:
+  - `sonar_integrity.ino`
+  - `sonar_model.h` ← Model (placeholder OK for testing)
+  - `mel_weights.h` ← Filterbank (included)
+  - `scaler_params.h` ← Normalizer (included)
+- [ ] Upload succeeds (green checkmark)
+
+---
+
+## SMOKE TEST SEQUENCE
+
+Run in **serial order**; each takes <2 minutes:
+
+| # | Test | Expected Output | Verify |
+|---|------|-----------------|--------|
+| 1 | `inmp441_test.ino` | FFT histogram, 4000–8000 Hz | Audio working |
+| 2 | `bme280_test.ino` | T=20–25°C, H=40–60% | I2C @ 0x76 |
+| 3 | `mq135_test.ino` | 1100–1500 counts @ GPIO 34 | **Divider OK** |
+| 4 | `neopixel_test.ino` | Each of 8 LEDs lights | GPIO 4 is good |
+| 5 | `servo_test.ino` | Rotation 0°→90°→0° | PWM @ GPIO 13 |
+| 6 | `gsm_passthrough_test.ino` | AT → OK, SMS delivered | UART 115200 |
+
+**If Test 3 fails:** MQ135 divider not soldered or backwards—STOP, fix wiring!
+
+---
+
+## 8-LED SEMANTIC STATE MAP
+
+| LED # | Meaning | Color | When? |
+|-------|---------|-------|-------|
+| 0 | Heartbeat | Green | Every 200ms (alive indicator) |
+| 1 | Audio Busy | Blue | During I2S capture / FFT |
+| 2 | Gas Monitor | Green/Blue | Blue = calibrating, Green = ready |
+| 3 | Knock Count | Red | Red when knockCount > 0 |
+| 4 | Alert Status | Green/Red/White | Green=NORMAL, Red=PRYING, White=SOS |
+| 5 | Confidence | Green dim–bright | Brightness = CNN confidence |
+| 6 | GSM Status | Blue | Blue = SMS just sent (<60s ago) |
+| 7 | Lock State | Green/Red | Green=unlocked, Red=locked |
+
+---
+
+## TROUBLESHOOTING FLOWCHART
+
+### "Firmware won't compile"
+→ Missing library? Check Arduino IDE Manage Libraries → search "EloquentTinyML"
+
+### "BME280 not found"
+→ Check GPIO 21 (SDA), 22 (SCL) connected
+→ Try address 0x77 if 0x76 fails
+→ Measure 3.3V on BME280 VCC pin
+
+### "MQ135 always reads 4095"
+→ **Voltage divider NOT CONNECTED!**
+→ Check 10k/20k resistors soldered between AOUT and GPIO 34
+
+### "Servo won't lock"
+→ Check 5V supply, 100µF capacitor on servo pins
+→ Add 330Ω series resistor on GPIO 13
+
+### "GSM says AT → ERROR"
+→ Check baud rate 115200 (not 9600!)
+→ Use separate 5V supply (not USB)
+→ Insert SIM card, wait 10 seconds for module to boot
+
+### "SMS not received"
+→ Check IMEI in firmware: `AT+CIMI` (should return number)
+→ Verify SIM has 2G/LTE coverage in your area
+→ Allow 5–10 seconds for delivery (not instant)
+
+---
+
+## BEFORE FIRST DEPLOYMENT ✓
+
+- [ ] MQ135 divider voltage: **1.1–1.5V** (verify with multimeter on GPIO 34)
+- [ ] All 6 smoke tests pass
+- [ ] Boot in clean air; wait 60 seconds (blue LED)
+- [ ] 3 SOS knocks → SMS arrives within 5 seconds
+- [ ] Air freshener spray → SMS "VOC_ANOMALY" arrives
+- [ ] No false alerts after 1 hour idle
+- [ ] SIM card inserted + has 2G/LTE signal
+- [ ] Servo rotates to 90° after threat alert
+
+---
+
+## QUICK PARTS SHORTLIST
+
+| Part | Qty | Source | Price |
+|------|-----|--------|-------|
+| ESP32-S3 | 1 | Aliexpress | €15 |
+| INMP441 | 1 | Digikey | €10 |
+| BME280 | 1 | LCSC | €4 |
+| **MQ135** | 1 | Winsen | €5 |
+| **10k + 20k Ω** | 2 | Any | €0.02 |
+| 8× WS2812B | 1 | Adafruit | €4 |
+| SG90 servo | 1 | Amazon | €3 |
+| SIM7600G | 1 | Simcom | €25 |
+| **TOTAL** | — | — | **€66** |
+
+---
+
+## KEY DOCS
+
+- **Wiring:** Read this FIRST → `/docs/wiring.md` (MQ135 divider diagram)
+- **Tuning:** Adjust MODEL_CONF & VOC_DROP_PCT → `/docs/tuning.md`
+- **BOM:** Order parts → `/docs/bom.md`
+- **Training:** Retrain model → `/docs/edge_impulse_tinyml.md`
+- **Main:** Full overview → `/README.md`
+
+---
+
+**v2 Status:** Firmware complete ✅ | Hardware wiring documented ✅ | Model placeholder ⏳ (awaiting training) | Ready for testing ✅

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SONAR-Integrity Monitor</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main>
+    <h1>SONAR-Integrity Live Monitor</h1>
+    <p class="subtitle">Read JSON status messages from ESP32 Serial over Web Serial.</p>
+
+    <div class="toolbar">
+      <button id="connectBtn">Connect Serial</button>
+      <button id="disconnectBtn" class="secondary">Disconnect</button>
+      <span id="connectionStatus" class="status-chip"><span class="dot"></span>Disconnected</span>
+    </div>
+
+    <section class="grid">
+      <article class="card">
+        <div class="label">Sound State</div>
+        <div class="value" id="stateValue">-</div>
+      </article>
+      <article class="card">
+        <div class="label">VOC Alert</div>
+        <div class="value" id="vocValue">-</div>
+      </article>
+      <article class="card">
+        <div class="label">Lock State</div>
+        <div class="value" id="lockValue">-</div>
+      </article>
+      <article class="card">
+        <div class="label">Last Event Time</div>
+        <div class="value" id="timeValue">-</div>
+      </article>
+      <article class="card">
+        <div class="label">Dominant Frequency (Hz)</div>
+        <div class="value" id="freqValue">-</div>
+      </article>
+      <article class="card">
+        <div class="label">Amplitude</div>
+        <div class="value" id="ampValue">-</div>
+      </article>
+      <article class="card">
+        <div class="label">Classifier Confidence</div>
+        <div class="value" id="confidenceValue">-</div>
+      </article>
+      <article class="card">
+        <div class="label">Decision Source</div>
+        <div class="value" id="sourceValue">-</div>
+      </article>
+    </section>
+
+    <section class="logs" id="logs"></section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
